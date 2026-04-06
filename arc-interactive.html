@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta content="width=device-width, initial-scale=1.0" name="viewport" />
+<title>SWCPOA – ARC Request</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root {
+    --navy: #1a2e44; --gold: #b8922a; --cream: #f8f5ef; --white: #ffffff;
+    --gray-100: #f1ede6; --gray-300: #c8c2b8; --gray-500: #7a7468; --gray-700: #3d3a35;
+    --green: #2d6a4f; --green-light: #e8f5ee; --red: #8b2020;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body { font-family: 'Source Sans 3', sans-serif; font-weight: 400; background: var(--cream); color: var(--gray-700); }
+
+  /* ── TOP BAR ── */
+  .top-bar { display: flex; align-items: center; justify-content: space-between; background: var(--navy); color: #fff; padding: 10px 28px; gap: 16px; }
+  .top-bar p { color: #c8c2b8; font-size: 0.85rem; }
+  .btn-ghost { background: transparent; color: #c8c2b8; border: 1px solid #c8c2b8; font-family: 'Source Sans 3', sans-serif; font-size: 0.85rem; font-weight: 700; padding: 7px 18px; border-radius: 4px; cursor: pointer; letter-spacing: 0.04em; white-space: nowrap; transition: background 0.15s; text-decoration: none; display: inline-block; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+
+  /* ── HEADER ── */
+  .arc-header { background: var(--navy); color: #fff; padding: 22px 32px 16px; border-bottom: 4px solid var(--gold); }
+  .arc-header h1 { font-family: 'Playfair Display', serif; font-size: 1.7rem; font-weight: 700; color: #fff; }
+  .arc-header .subtitle { font-size: 0.85rem; color: #c8c2b8; margin-top: 4px; font-weight: 300; }
+
+  /* ── DEADLINE ── */
+  .deadline-banner { background: #fff8e6; border-left: 5px solid var(--gold); padding: 10px 24px; font-size: 0.9rem; color: var(--gray-700); line-height: 1.6; }
+  .deadline-banner strong { color: var(--navy); }
+
+  /* ── BODY ── */
+  .arc-body { max-width: 860px; margin: 0 auto; padding: 24px 20px 60px; }
+
+  /* ── CARDS ── */
+  .card { background: var(--white); border: 1px solid var(--gray-300); border-radius: 6px; box-shadow: 0 2px 12px rgba(26,46,68,0.08); margin-bottom: 20px; overflow: hidden; }
+  .card-header { background: var(--navy); color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 10px; }
+  .step-badge { background: var(--gold); color: var(--navy); font-weight: 700; font-size: 0.75rem; padding: 2px 10px; border-radius: 20px; letter-spacing: 0.04em; white-space: nowrap; }
+  .card-header h2 { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 500; }
+  .card-body { padding: 18px 22px; }
+
+  /* ── INFO BOX ── */
+  .info-box { background: var(--gray-100); border: 1px solid var(--gray-300); border-radius: 4px; padding: 12px 16px; font-size: 0.9rem; line-height: 1.65; color: var(--gray-700); margin-bottom: 14px; }
+  .info-box a { color: var(--gold); }
+
+  /* ── FIELDS ── */
+  .field-grid { display: grid; gap: 16px; margin-bottom: 16px; }
+  .field-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 600px) { .field-grid.cols-2 { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field > label { font-size: 0.75rem; font-weight: 700; color: var(--navy); letter-spacing: 0.05em; text-transform: uppercase; }
+  .field input[type="text"],
+  .field input[type="email"],
+  .field input[type="tel"],
+  .field input[type="date"],
+  .field textarea {
+    padding: 9px 12px; border: 1.5px solid var(--gray-300); border-radius: 4px;
+    font-family: 'Source Sans 3', sans-serif; font-size: 0.95rem; color: var(--gray-700);
+    background: var(--white); outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    width: 100%;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(26,46,68,0.10); }
+  .field textarea { resize: vertical; min-height: 90px; }
+  .field.req > label::after { content: ' *'; color: var(--red); }
+  .field input.invalid, .field textarea.invalid { border-color: var(--red) !important; }
+  .field .hint { font-size: 0.8rem; color: var(--gray-500); line-height: 1.4; }
+  .lot-wrap { max-width: 160px; }
+
+  /* ══════════════════════════════════════════
+     PURE CSS PREP CHECKLIST
+     Hidden real checkboxes; styled labels act as the UI
+  ══════════════════════════════════════════ */
+  .prep-hidden { display: none; }
+
+  .prep-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .prep-list li { position: relative; }
+
+  /* The visible label row */
+  .prep-label {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 11px 14px; background: var(--gray-100);
+    border-radius: 4px; border: 1px solid var(--gray-300);
+    cursor: pointer; transition: background 0.15s; line-height: 1.6;
+    font-size: 0.9rem; color: var(--gray-700); user-select: none;
+  }
+  .prep-label:hover { background: #ede9e1; }
+
+  /* Custom checkbox box */
+  .prep-label::before {
+    content: '';
+    display: block; flex-shrink: 0;
+    width: 18px; height: 18px; margin-top: 2px;
+    border: 2px solid var(--gray-500); border-radius: 3px;
+    background: var(--white); transition: background 0.15s, border-color 0.15s;
+  }
+  /* Checked state */
+  .prep-hidden:checked + .prep-label { background: var(--green-light); border-color: #a8d5bc; }
+  .prep-hidden:checked + .prep-label::before {
+    background: var(--green); border-color: var(--green);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5l3 4L11 1' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: center; background-size: 10px 9px;
+  }
+
+  /* ══════════════════════════════════════════
+     PURE CSS PROJECT TYPE ACCORDION
+     One hidden radio per project type; label triggers it.
+     :checked ~ .proj-docs shows the doc list.
+  ══════════════════════════════════════════ */
+  .proj-radio { display: none; }
+
+  .proj-block { border: 1.5px solid var(--gray-300); border-radius: 5px; overflow: hidden; margin-bottom: 8px; transition: border-color 0.15s; }
+
+  /* Header label — the clickable row */
+  .proj-label {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 11px 16px; background: var(--white);
+    cursor: pointer; transition: background 0.15s; user-select: none;
+  }
+  .proj-label:hover { background: var(--gray-100); }
+
+  /* Custom radio dot */
+  .proj-label::before {
+    content: '';
+    display: block; flex-shrink: 0;
+    width: 17px; height: 17px; margin-top: 3px;
+    border: 2px solid var(--gray-400, #aaa); border-radius: 50%;
+    background: var(--white); transition: border-color 0.15s;
+  }
+
+  /* When this block's radio is checked → style header + show docs */
+  .proj-radio:checked + .proj-block { border-color: var(--navy); }
+  .proj-radio:checked + .proj-block .proj-label { background: #e8edf3; }
+  .proj-radio:checked + .proj-block .proj-label::before {
+    border-color: var(--navy); border-width: 5px;
+  }
+  .proj-radio:checked + .proj-block .proj-docs { display: block; }
+
+  .type-name { font-weight: 700; font-size: 0.95rem; color: var(--navy); display: block; margin-bottom: 2px; }
+  .type-note { font-size: 0.85rem; color: var(--gray-500); line-height: 1.45; }
+
+  /* Doc section — hidden by default, shown when radio checked */
+  .proj-docs { display: none; background: #f5f7fa; border-top: 1px solid var(--gray-300); padding: 14px 16px; }
+  .proj-docs h4 { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--navy); margin-bottom: 10px; }
+
+  /* ══════════════════════════════════════════
+     PURE CSS DOC CHECKLIST
+  ══════════════════════════════════════════ */
+  .doc-hidden { display: none; }
+
+  .doc-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .doc-list li { position: relative; }
+
+  .doc-label {
+    display: flex; align-items: flex-start; gap: 9px;
+    padding: 7px 10px; cursor: pointer;
+    font-size: 0.9rem; line-height: 1.5; color: var(--gray-700);
+    border-radius: 3px; transition: background 0.12s; user-select: none;
+  }
+  .doc-label:hover { background: #e8edf3; }
+  .doc-label::before {
+    content: '';
+    display: block; flex-shrink: 0;
+    width: 16px; height: 16px; margin-top: 2px;
+    border: 2px solid var(--gray-500); border-radius: 3px;
+    background: var(--white); transition: background 0.15s, border-color 0.15s;
+  }
+  .doc-hidden:checked + .doc-label { background: var(--green-light); }
+  .doc-hidden:checked + .doc-label::before {
+    background: var(--green); border-color: var(--green);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5l3 4L11 1' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: center; background-size: 10px 9px;
+  }
+
+  .opt-badge { background: var(--gray-500); color: #fff; font-size: 0.65rem; font-weight: 700; padding: 1px 7px; border-radius: 8px; letter-spacing: 0.04em; white-space: nowrap; flex-shrink: 0; margin-top: 2px; display: inline-block; }
+
+  /* ══════════════════════════════════════════
+     REMINDER BOX
+  ══════════════════════════════════════════ */
+  .reminder-box { background: var(--gray-100); border: 1px dashed var(--gray-300); border-radius: 4px; padding: 10px 14px; font-size: 0.85rem; color: var(--gray-700); margin-bottom: 16px; line-height: 1.6; }
+
+  /* ══════════════════════════════════════════
+     PURE CSS SELF-PERFORM TOGGLE
+     Hidden checkbox; when checked, contractor fields hidden
+  ══════════════════════════════════════════ */
+  .self-hidden { display: none; }
+
+  .self-label {
+    display: flex; align-items: flex-start; gap: 11px;
+    padding: 11px 14px; background: var(--gray-100);
+    border: 1px solid var(--gray-300); border-radius: 4px;
+    cursor: pointer; font-size: 0.9rem; line-height: 1.5;
+    color: var(--gray-700); transition: background 0.15s; user-select: none;
+    margin-bottom: 12px;
+  }
+  .self-label:hover { background: #ede9e1; }
+  .self-label::before {
+    content: '';
+    display: block; flex-shrink: 0;
+    width: 18px; height: 18px; margin-top: 2px;
+    border: 2px solid var(--gray-500); border-radius: 3px;
+    background: var(--white); transition: background 0.15s, border-color 0.15s;
+  }
+  .self-hidden:checked + .self-label { background: var(--green-light); border-color: #a8d5bc; }
+  .self-hidden:checked + .self-label::before {
+    background: var(--green); border-color: var(--green);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5l3 4L11 1' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: center; background-size: 10px 9px;
+  }
+  /* Hide contractor fields when self-perform checked */
+  .self-hidden:checked ~ .contractor-fields { display: none; }
+  .contractor-fields { display: block; }
+
+  /* ── ACKNOWLEDGEMENTS ── */
+  .ack-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px; }
+  .ack-item { padding: 10px 14px; border-left: 3px solid var(--gray-300); background: var(--gray-100); border-radius: 0 3px 3px 0; font-size: 0.9rem; line-height: 1.65; }
+  .ack-item:nth-child(odd) { background: var(--white); }
+
+  /* ── CERT BOX ── */
+  .cert-box { border: 1.5px solid var(--navy); border-radius: 4px; padding: 16px 18px; background: #f5f7fa; margin-bottom: 16px; font-size: 0.9rem; line-height: 1.75; }
+
+  /* ── SIGNATURE ── */
+  .sig-input { font-family: 'Playfair Display', serif !important; font-size: 1.15rem !important; font-style: italic; color: var(--navy) !important; }
+
+  /* ── SUBSECTION LABEL ── */
+  .subsection-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--navy); margin-bottom: 8px; margin-top: 16px; }
+
+  /* ── GENERATE SECTION ── */
+  .generate-section { background: var(--white); border: 2px solid var(--navy); border-radius: 6px; box-shadow: 0 2px 16px rgba(26,46,68,0.12); margin-bottom: 20px; overflow: hidden; }
+  .generate-section-header { background: var(--navy); padding: 14px 22px; }
+  .generate-section-header h2 { font-family: 'Playfair Display', serif; font-size: 1.15rem; font-weight: 500; color: #fff; }
+  .generate-section-body { padding: 22px 24px; }
+
+  /* ══════════════════════════════════════════
+     PURE CSS EMAIL OPT-IN
+  ══════════════════════════════════════════ */
+  .email-hidden { display: none; }
+  .email-optin-label {
+    display: flex; align-items: flex-start; gap: 11px;
+    padding: 13px 16px; background: #eef3f9;
+    border: 1.5px solid #b0c4d8; border-radius: 5px;
+    cursor: pointer; font-size: 0.9rem; line-height: 1.55;
+    color: var(--gray-700); transition: background 0.15s; user-select: none; margin-bottom: 5px;
+  }
+  .email-optin-label:hover { background: #e0eaf5; }
+  .email-optin-label::before {
+    content: '';
+    display: block; flex-shrink: 0;
+    width: 18px; height: 18px; margin-top: 2px;
+    border: 2px solid #b0c4d8; border-radius: 3px;
+    background: var(--white); transition: background 0.15s, border-color 0.15s;
+  }
+  .email-hidden:checked + .email-optin-label { background: var(--green-light); border-color: #a8d5bc; }
+  .email-hidden:checked + .email-optin-label::before {
+    background: var(--green); border-color: var(--green);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 12 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5l3 4L11 1' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: center; background-size: 10px 9px;
+  }
+  .email-optin-note { font-size: 0.78rem; color: var(--gray-500); margin-bottom: 20px; padding-left: 4px; line-height: 1.5; }
+
+  /* ── GENERATE BUTTON ── */
+  .generate-btn {
+    width: 100%; padding: 16px 24px; background: var(--navy); color: #fff;
+    border: none; border-radius: 5px; font-family: 'Playfair Display', serif;
+    font-size: 1.15rem; font-weight: 500; letter-spacing: 0.03em; cursor: pointer;
+    transition: background 0.15s, transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .generate-btn:hover { background: #243d58; transform: translateY(-1px); }
+  .generate-btn:active { transform: translateY(0); }
+
+  /* ── JS NOTICE (shown only when generate is clicked outside browser) ── */
+  #jsNotice { display: none; background: #fff8e6; border: 1px solid var(--gold); border-radius: 4px; padding: 12px 16px; font-size: 0.88rem; color: var(--gray-700); margin-top: 12px; line-height: 1.6; }
+  #validationMsg { display: none; background: #fdeaea; border: 1px solid #e8a0a0; color: var(--red); border-radius: 4px; padding: 12px 16px; font-size: 0.88rem; margin-bottom: 14px; line-height: 1.6; }
+
+  /* ── HANDOFF ── */
+  .handoff-box { background: var(--navy); color: #fff; border-radius: 6px; padding: 18px 22px; font-size: 0.9rem; line-height: 1.75; margin-top: 6px; }
+  .handoff-box strong { color: var(--gold); display: block; font-size: 1rem; margin-bottom: 4px; }
+
+  @media print { .top-bar { display: none; } }
+</style>
+</head>
+<body>
+
+<script>
+  const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';
+  const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';
+  const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';
+</script>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <p>Stonewater Creek POA &mdash; ARC Request &middot; Complete all required fields, then generate your completed form at the bottom.</p>
+  <button class="btn-ghost" onclick="window.open('https://prempropmgmt.sharepoint.com/:u:/g/IQDZjclw7MoeRqwoWDanNmaPAXQsLy9NAar7ffozCpK6-a4?e=UxW0qd', '_blank')">&#128438; Print Blank Form</button>
+</div>
+
+<!-- HEADER -->
+<div class="arc-header">
+  <h1>Stonewater Creek POA &mdash; ARC Request</h1>
+  <div class="subtitle">Architectural Review Committee &middot; Application for Architectural Change &middot; Version: March 2026 &middot; Managed by PCAM</div>
+</div>
+
+<!-- DEADLINE -->
+<div class="deadline-banner">
+  <strong>Submission Deadline:</strong> Applications must be submitted by <strong>NOON on the Friday before the ARC meeting.</strong>
+  Allow at least 2 weeks for review and processing. Incomplete applications are returned without ARC review.
+</div>
+
+<div class="arc-body">
+
+  <!-- OWNER & PROPERTY -->
+  <div class="card">
+    <div class="card-header"><h2 style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:500;color:#fff;">Owner &amp; Property Information</h2></div>
+    <div class="card-body">
+      <div class="field-grid cols-2">
+        <div class="field req"><label>Owner Name</label><input id="ownerName" type="text" placeholder="Full legal name" /></div>
+        <div class="field req"><label>Email Address</label><input id="ownerEmail" type="email" placeholder="email@example.com" /></div>
+      </div>
+      <div class="field-grid cols-2">
+        <div class="field"><label>Phone Number</label><input id="ownerPhone" type="tel" placeholder="(   )   -    " /></div>
+        <div class="field"><label>Mailing Address (if different from property)</label><input id="mailingAddress" type="text" /></div>
+      </div>
+      <div class="field-grid cols-2">
+        <div class="field req"><label>Property Address</label><input id="propertyAddress" type="text" placeholder="Street address of the property" /></div>
+        <div class="field lot-wrap"><label>Lot Number</label><input id="lotNumber" type="text" placeholder="e.g. 42" style="max-width:130px;" /></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="card">
+    <div class="card-header"><span class="step-badge">STEP 1</span><h2>Before You Begin &mdash; Prep Checklist</h2></div>
+    <div class="card-body">
+      <div class="info-box">
+        Refer to these documents (available in the Vantaca homeowner portal) before submitting: <strong>Architectural Guidelines (Exhibit B)</strong>, <strong>Property Improvement Application Checklist</strong>, and <strong>Sussex County Building Permit Requirements</strong>.<br /><br />
+        While online submissions are preferred, you can also <a href="https://prempropmgmt.sharepoint.com/:u:/g/IQDZjclw7MoeRqwoWDanNmaPAXQsLy9NAar7ffozCpK6-a4?e=UxW0qd" target="_blank"><u>print</u></a>, complete, and sign the application document to submit in person during office hours.<br /><br />
+        Questions? Contact <a href="/cdn-cgi/l/email-protection#32415f51415a5753724251535f1c5c5746"><span class="__cf_email__" data-cfemail="16657b75657e7377566675777b38787362">[email&#160;protected]</span></a>
+      </div>
+      <!-- Pure CSS checklist: hidden checkbox + label pair -->
+      <ul class="prep-list">
+        <li>
+          <input class="prep-hidden" type="checkbox" id="prep1" />
+          <label class="prep-label" for="prep1">I have reviewed the <a href="https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:7377f536-c346-4399-93ed-8d00731fc0c4" style="color:var(--gold);" target="_blank">Architectural Guidelines (Exhibit B, Aug 2023 Rev 9)</a> for my project type.</label>
+        </li>
+        <li>
+          <input class="prep-hidden" type="checkbox" id="prep2" />
+          <label class="prep-label" for="prep2">I have reviewed the <a href="https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:a1c9a7f5-d4e9-432f-a0e2-5b6ff1c1da01" style="color:var(--gold);" target="_blank">Property Improvement Application Checklist</a> to confirm my improvement is permitted.</label>
+        </li>
+        <li>
+          <input class="prep-hidden" type="checkbox" id="prep3" />
+          <label class="prep-label" for="prep3">I have checked the <a href="https://acrobat.adobe.com/id/urn:aaid:sc:VA6C2:839076fd-5567-445f-b9b0-5a28347bdb55" style="color:var(--gold);" target="_blank">Sussex County Building Permit Requirements</a> and know whether my project requires a county permit.</label>
+        </li>
+        <li>
+          <input class="prep-hidden" type="checkbox" id="prep4" />
+          <label class="prep-label" for="prep4">I understand that work started without ARC approval may result in a Cease &amp; Desist Order, enforcement action, and fines &mdash; even if work is already completed.</label>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card">
+    <div class="card-header"><span class="step-badge">STEP 2</span><h2>Project Type</h2></div>
+    <div class="card-body">
+      <p style="font-size:0.82rem;color:var(--gray-500);margin-bottom:12px;line-height:1.5;">Select your project type to expand its required documents checklist. All items required unless marked <span class="opt-badge">OPTIONAL</span> or <span class="opt-badge">IF APPLICABLE</span>.</p>
+
+      <!-- Each project block: hidden radio IMMEDIATELY before .proj-block so :checked + .proj-block works -->
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt1" value="Maintenance, Repair and Replacement in Kind" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt1">
+          <div><span class="type-name">Maintenance, Repair and Replacement in Kind</span>
+          <span class="type-note">An application submission is required; however, ARC approval is NOT required for: wells, irrigation, shrub/tree replacements, routine exterior maintenance using the same materials and colors, repairs to concrete walkways/driveways, handicap ramps/railings, solar panels, HVAC systems, or generators.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d1_1" /><label class="doc-label" for="d1_1">Property survey / plat map showing proposed improvement location with distances to all property lines.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d1_2" /><label class="doc-label" for="d1_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d1_3" /><label class="doc-label" for="d1_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions (strongly recommended).</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt2" value="Home Addition or Porch" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt2">
+          <div><span class="type-name">Home Addition or Porch</span>
+          <span class="type-note">Includes attached additions, screened porches, three-season rooms.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d2_1" /><label class="doc-label" for="d2_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d2_2" /><label class="doc-label" for="d2_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d2_3" /><label class="doc-label" for="d2_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d2_4" /><label class="doc-label" for="d2_4">Floor plan with foundation specifications.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d2_5" /><label class="doc-label" for="d2_5">Elevations showing existing structure and proposed addition.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d2_6" /><label class="doc-label" for="d2_6">Siding and roofing materials and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d2_7" /><label class="doc-label" for="d2_7">Copy of Sussex County building permit.</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt3" value="Deck" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt3">
+          <div><span class="type-name">Deck</span>
+          <span class="type-note">New or replacement deck behind rear line of house.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d3_1" /><label class="doc-label" for="d3_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d3_2" /><label class="doc-label" for="d3_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d3_3" /><label class="doc-label" for="d3_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d3_4" /><label class="doc-label" for="d3_4">Deck dimensions (length, width, height above grade).</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d3_5" /><label class="doc-label" for="d3_5">Materials list.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d3_6" /><label class="doc-label" for="d3_6">Color of decking material.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d3_7" /><label class="doc-label" for="d3_7">Railing material and color.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d3_8" /><label class="doc-label" for="d3_8">Drawing or graphical rendering of the deck.</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt4" value="Fence" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt4">
+          <div><span class="type-name">Fence</span>
+          <span class="type-note">Post-and-rail, white PVC/vinyl only, max 4 ft height.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d4_1" /><label class="doc-label" for="d4_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d4_2" /><label class="doc-label" for="d4_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d4_3" /><label class="doc-label" for="d4_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d4_4" /><label class="doc-label" for="d4_4">Material &mdash; Wood or Vinyl. (Vinyl must be white.)</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d4_5" /><label class="doc-label" for="d4_5">Post-and-rail style: 3 rails or 4 rails?</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d4_6" /><label class="doc-label" for="d4_6">Height (must not exceed 4 feet).</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d4_7" /><label class="doc-label" for="d4_7">Photo or picture of the fencing style.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d4_8" /><label class="doc-label" for="d4_8"><span class="opt-badge">IF APPLICABLE</span> Wire mesh: confirm installed on inside of fence in black or green.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d4_9" /><label class="doc-label" for="d4_9">Sussex County building permit.</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt5" value="Accessory Building / Shed / Pool House" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt5">
+          <div><span class="type-name">Accessory Building / Shed / Pool House</span>
+          <span class="type-note">Max 225 sq ft, no side &gt; 16 ft, height &le; 15 ft; must match house style, siding, and roofing.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d5_1" /><label class="doc-label" for="d5_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d5_2" /><label class="doc-label" for="d5_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d5_3" /><label class="doc-label" for="d5_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d5_4" /><label class="doc-label" for="d5_4">Dimensions: no single side may exceed 16 ft; height may not exceed 15 ft to roof ridge.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d5_5" /><label class="doc-label" for="d5_5">Foundation type (e.g., on-ground, crushed stone, concrete, cinder block, platform).</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d5_6" /><label class="doc-label" for="d5_6">Rendering showing building style &mdash; must match the existing house.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d5_7" /><label class="doc-label" for="d5_7">Siding and trim: same material and color as the house.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d5_8" /><label class="doc-label" for="d5_8">Roofing: identical to house material, style, and color.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d5_9" /><label class="doc-label" for="d5_9">Sussex County building permit.</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt6" value="Pool (In-Ground) or Pool Surround / Fencing" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt6">
+          <div><span class="type-name">Pool (In-Ground) or Pool Surround / Fencing</span>
+          <span class="type-note">Rear yard only; no above-ground or partial in-ground pools.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d6_1" /><label class="doc-label" for="d6_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d6_2" /><label class="doc-label" for="d6_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d6_3" /><label class="doc-label" for="d6_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d6_4" /><label class="doc-label" for="d6_4">Full dimensions and materials list.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d6_5" /><label class="doc-label" for="d6_5">Colors and finishes.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d6_6" /><label class="doc-label" for="d6_6">Drawing or rendering showing style and placement.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d6_7" /><label class="doc-label" for="d6_7">Sussex County building permit.</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt7" value="Hot Tub / Jacuzzi" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt7">
+          <div><span class="type-name">Hot Tub / Jacuzzi</span>
+          <span class="type-note">Behind rear line of house; full details required.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d7_1" /><label class="doc-label" for="d7_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d7_2" /><label class="doc-label" for="d7_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d7_3" /><label class="doc-label" for="d7_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d7_4" /><label class="doc-label" for="d7_4">Full dimensions and materials list.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d7_5" /><label class="doc-label" for="d7_5">Colors and finishes.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d7_6" /><label class="doc-label" for="d7_6">Drawing or rendering showing style and placement.</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt8" value="Pergola, Gazebo, or Cabana" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt8">
+          <div><span class="type-name">Pergola, Gazebo, or Cabana</span>
+          <span class="type-note">Behind rear line of house and outside all setbacks.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d8_1" /><label class="doc-label" for="d8_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d8_2" /><label class="doc-label" for="d8_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d8_3" /><label class="doc-label" for="d8_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d8_4" /><label class="doc-label" for="d8_4">Full dimensions and materials list.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d8_5" /><label class="doc-label" for="d8_5">Colors and finishes.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d8_6" /><label class="doc-label" for="d8_6">Drawing or rendering showing style and placement.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d8_7" /><label class="doc-label" for="d8_7">Sussex County building permit (required for gazebos and pergolas).</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt9" value="Landscaping / Hardscape / Patio / Paver Walkway" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt9">
+          <div><span class="type-name">Landscaping / Hardscape / Patio / Paver Walkway</span>
+          <span class="type-note">New beds, expanded beds, hardscape, patios; behind rear line for patios.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d9_1" /><label class="doc-label" for="d9_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d9_2" /><label class="doc-label" for="d9_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d9_3" /><label class="doc-label" for="d9_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d9_4" /><label class="doc-label" for="d9_4">Hardscape style and color.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d9_5" /><label class="doc-label" for="d9_5">Names, quantities, and sizes at planting of all new trees and shrubs.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d9_6" /><label class="doc-label" for="d9_6"><span class="opt-badge">NOTE</span> All plantings between the swale and road must be less than 24 inches at maturity.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d9_7" /><label class="doc-label" for="d9_7">Sussex County building permit (required for concrete, brick, or paver patios).</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt10" value="Fire Pit or Outdoor Fireplace" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt10">
+          <div><span class="type-name">Fire Pit or Outdoor Fireplace</span>
+          <span class="type-note">Behind rear line of house, outside side setbacks.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d10_1" /><label class="doc-label" for="d10_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d10_2" /><label class="doc-label" for="d10_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d10_3" /><label class="doc-label" for="d10_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d10_4" /><label class="doc-label" for="d10_4">Full dimensions and materials list.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d10_5" /><label class="doc-label" for="d10_5">Colors and finishes.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d10_6" /><label class="doc-label" for="d10_6">Drawing or rendering showing style and placement.</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt11" value="Outdoor Shower" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt11">
+          <div><span class="type-name">Outdoor Shower</span>
+          <span class="type-note">White vinyl or vinyl matching house siding; min 6 ft height.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d11_1" /><label class="doc-label" for="d11_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d11_2" /><label class="doc-label" for="d11_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d11_3" /><label class="doc-label" for="d11_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d11_4" /><label class="doc-label" for="d11_4">Full dimensions and materials list.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d11_5" /><label class="doc-label" for="d11_5">Colors and finishes.</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt12" value="Play Equipment (Permanent)" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt12">
+          <div><span class="type-name">Play Equipment (Permanent)</span>
+          <span class="type-note">Swing sets, play yards, tree houses &mdash; all behind rear line.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d12_1" /><label class="doc-label" for="d12_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d12_2" /><label class="doc-label" for="d12_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d12_3" /><label class="doc-label" for="d12_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d12_4" /><label class="doc-label" for="d12_4">Full dimensions and materials list.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d12_5" /><label class="doc-label" for="d12_5">Drawing or rendering showing style and placement.</label></li>
+          </ul>
+        </div>
+      </div>
+
+      <input class="proj-radio" type="radio" name="projectType" id="pt13" value="Other" />
+      <div class="proj-block">
+        <label class="proj-label" for="pt13">
+          <div><span class="type-name">Other</span>
+          <span class="type-note">Awnings, driveway extension, trash enclosure, concrete pads, culvert repairs, window/door replacement, roofing color change, exterior masonry/siding, etc.</span></div>
+        </label>
+        <div class="proj-docs"><h4>Required Documents</h4>
+          <ul class="doc-list">
+            <li><input class="doc-hidden" type="checkbox" id="d13_1" /><label class="doc-label" for="d13_1">Property survey / plat map showing proposed improvement location.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d13_2" /><label class="doc-label" for="d13_2">Complete description with dimensions (H &times; W &times; L), materials list, and colors.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d13_3" /><label class="doc-label" for="d13_3"><span class="opt-badge">OPTIONAL</span> Photographs of existing conditions.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d13_4" /><label class="doc-label" for="d13_4">Full dimensions and materials list.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d13_5" /><label class="doc-label" for="d13_5">Drawing or rendering showing style and placement.</label></li>
+            <li><input class="doc-hidden" type="checkbox" id="d13_6" /><label class="doc-label" for="d13_6">Any applicable Sussex County permits.</label></li>
+          </ul>
+          <div class="field" style="margin-top:10px;">
+            <label>Briefly describe "Other" improvement</label>
+            <input id="otherDescription" type="text" placeholder="e.g. driveway extension, window replacement…" />
+          </div>
+        </div>
+      </div>
+
+      <div class="info-box" style="margin-top:14px;margin-bottom:0;">
+        Upload all required documents via <strong>Attachments &amp; Documents</strong> in Vantaca. If multiple contractors are used, include a copy of the Delaware contractor license and proof of insurance for each one.
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card">
+    <div class="card-header"><span class="step-badge">STEP 3</span><h2>Project Details</h2></div>
+    <div class="card-body">
+      <div class="reminder-box">
+        <strong>Reminder:</strong> All approved improvements must be completed within <strong>2 years</strong> of ARC approval. A 1-year extension may be requested for extenuating circumstances. <strong>Insufficient detail will delay approval.</strong>
+      </div>
+      <div class="field req">
+        <label>Project Description — include dimensions (H &times; W &times; L), materials, and colors for each improvement</label>
+        <textarea id="projectDescription" rows="5" placeholder="Describe your project completely. Include all dimensions, materials, and colors."></textarea>
+      </div>
+      <div class="field-grid cols-2" style="margin-top:16px;">
+        <div class="field req"><label>Estimated Start Date</label><input id="startDate" type="date" /></div>
+        <div class="field req"><label>Estimated End Date</label><input id="endDate" type="date" /></div>
+      </div>
+
+      <div class="subsection-label" style="margin-top:20px;">Contractor Information</div>
+      <p style="font-size:0.82rem;color:var(--gray-500);margin-bottom:10px;line-height:1.5;">Required when using a licensed contractor. Incomplete contractor information will result in denial. If self-performing, sub-contracting afterwards requires separate ARC approval. <strong style="color:var(--gray-700);">Attach:</strong> Copy of Delaware contractor license + Proof of insurance for each contractor used.</p>
+
+      <!-- Pure CSS self-perform: hidden checkbox, label, then contractor fields as sibling -->
+      <input class="self-hidden" type="checkbox" id="selfPerform" />
+      <label class="self-label" for="selfPerform">I am performing this work myself (no contractor). I understand I may not sub-contract without separate ARC approval.</label>
+      <div class="contractor-fields">
+        <div class="field-grid cols-2" style="margin-bottom:14px;">
+          <div class="field"><label>Contractor Name</label><input id="contractorName" type="text" /></div>
+          <div class="field"><label>Contractor Address</label><input id="contractorAddress" type="text" /></div>
+        </div>
+        <div class="field-grid cols-2">
+          <div class="field"><label>Phone</label><input id="contractorPhone" type="tel" /></div>
+          <div class="field"><label>Delaware License #</label><input id="contractorLicense" type="text" /></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="card">
+    <div class="card-header"><span class="step-badge">STEP 4</span><h2>Owner Acknowledgements &amp; Certification</h2></div>
+    <div class="card-body">
+      <p style="font-size:0.85rem;color:var(--gray-500);margin-bottom:12px;line-height:1.5;">Please read each statement carefully. By signing below, you confirm that you have read, understood, and agree to all of the following.</p>
+      <div class="ack-list">
+        <div class="ack-item">ARC approval does not confirm compliance with Sussex County building codes, zoning requirements, or drainage regulations, and does not authorize any change to existing grading or drainage patterns.</div>
+        <div class="ack-item">All drainage swales and curbs must always remain free of debris and obstructions.</div>
+        <div class="ack-item">Improvements installed on or over easements are at my risk and may be required to be removed at my expense if access is needed for utility or drainage repairs, including underground systems.</div>
+        <div class="ack-item">No modifications may be made that impede, redirect, accelerate, or otherwise adversely alter the natural flow of surface water to, across, or from my lot.</div>
+        <div class="ack-item">Signs are prohibited at Stonewater Creek (except standard 'For Sale' signs). Contractors must not post commercial signage on my property; any permitted signage must be removed within one week of project completion.</div>
+        <div class="ack-item">All approved improvements must strictly adhere to the plans authorized by the ARC and comply with all applicable provisions of the Association's governing documents.</div>
+        <div class="ack-item">As the homeowner, I assume full responsibility for: the conduct of all contractors and vendors, site cleanliness and debris removal, quality of workmanship, any damage to Association property, and all ongoing maintenance and future repairs related to this improvement.</div>
+        <div class="ack-item">I am responsible for obtaining all permits required by Sussex County or other governing authorities, and all county permits must be available at the time of SCARC final inspection.</div>
+        <div class="ack-item">Work commenced without prior ARC submission, review, and approval may result in a Cease &amp; Desist Order, enforcement action, and fines per the Stonewater Creek Fine Policy &mdash; even if work has already been completed.</div>
+      </div>
+      <div class="cert-box" style="margin-top:14px;">
+        By signing below, I certify that all information provided in this application is accurate and complete, and that I have read, understood, and agree to all responsibilities listed above.
+      </div>
+      <div class="field-grid cols-2" style="margin-bottom:14px;">
+        <div class="field req"><label>Printed Name</label><input id="printedName" type="text" placeholder="Full legal name" /></div>
+        <div class="field req"><label>Date</label><input id="sigDate" type="date" /></div>
+      </div>
+      <div class="field req">
+        <label>Electronic Signature — Sign Here</label>
+        <input id="signature" class="sig-input" type="text" placeholder="Type your full name to sign electronically" />
+        <span class="hint">&#9998; Typing your full name above serves as your electronic signature confirming agreement to all terms above.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERATE SECTION -->
+  <div class="generate-section">
+    <div class="generate-section-header"><h2>&#128196; Generate Your Completed Application</h2></div>
+    <div class="generate-section-body">
+      <p style="font-size:0.92rem;color:var(--gray-500);line-height:1.7;margin-bottom:18px;">
+        Click below to generate your completed application as a print-ready document. It will open in a new tab &mdash; <strong style="color:var(--gray-700);">use your browser's Print function to save it as a PDF</strong>, then upload that PDF to your Vantaca ARC request along with all required documents.
+      </p>
+      <div style="background:#fff8e6;border:1px solid var(--gold);border-radius:4px;padding:10px 14px;font-size:0.85rem;color:var(--gray-700);margin-bottom:16px;line-height:1.6;">
+        &#9888; <strong>Note:</strong> The Generate button requires JavaScript to function. If you are viewing this inside the Vantaca portal and the button does not work, please <a href="arc-electronic.html" target="_blank" style="color:var(--gold);"><u>open this form directly in your browser</u></a> to use the generate feature.
+      </div>
+
+      <!-- Pure CSS email opt-in -->
+      <input class="email-hidden" type="checkbox" id="emailOptin" />
+      <label class="email-optin-label" for="emailOptin">Also send a copy to my email address (enter your email above)</label>
+      <p class="email-optin-note">Optional. Requires EmailJS configuration &mdash; see setup notes in the file header. The generated form will open regardless.</p>
+
+      <div id="validationMsg"></div>
+      <button class="generate-btn" onclick="handleGenerate()">
+        <span style="font-size:1.3rem;">&#128196;</span> Generate Completed Form
+      </button>
+    </div>
+  </div>
+
+  <!-- HANDOFF -->
+  <div class="handoff-box">
+    <strong>Complete Your Submission via Vantaca</strong>
+    Applications submitted directly to ARC members will not be accepted.<br /><br />
+    Using the information on this form, fill in the <em>Area of Work</em>, <em>Subject</em>, a copy of your full project description in <em>Work to be Done</em> (including dimensions, materials, and colors for each improvement), copy the <em>Estimate Start &amp; End Dates</em>, and upload this signed form with all required documents via <em>Attachments &amp; Documents</em>. Then click Submit. You will receive an email shortly with your ARC application tracking number. Thank you.
+  </div>
+
+</div><!-- /arc-body -->
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+  (function(){ if (typeof emailjs !== 'undefined') emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY }); })();
+
+  function validate() {
+    const required = [
+      { id: 'ownerName',          label: 'Owner Name' },
+      { id: 'ownerEmail',         label: 'Email Address' },
+      { id: 'propertyAddress',    label: 'Property Address' },
+      { id: 'projectDescription', label: 'Project Description' },
+      { id: 'startDate',          label: 'Estimated Start Date' },
+      { id: 'endDate',            label: 'Estimated End Date' },
+      { id: 'printedName',        label: 'Printed Name' },
+      { id: 'sigDate',            label: 'Signature Date' },
+      { id: 'signature',          label: 'Electronic Signature' },
+    ];
+    document.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    let errors = [];
+    required.forEach(f => {
+      const el = document.getElementById(f.id);
+      if (!el || !el.value.trim()) { errors.push(f.label); if (el) el.classList.add('invalid'); }
+    });
+    if (!document.querySelector('input[name="projectType"]:checked')) errors.push('Project Type (Step 2)');
+    const emailEl = document.getElementById('ownerEmail');
+    if (emailEl && emailEl.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value)) {
+      errors.push('Valid Email Address'); emailEl.classList.add('invalid');
+    }
+    return errors;
+  }
+
+  function getDocChecklist() {
+    const checked = document.querySelector('input[name="projectType"]:checked');
+    if (!checked) return '(No project type selected)';
+    const block = checked.nextElementSibling;
+    if (!block) return '(No project type selected)';
+    return Array.from(block.querySelectorAll('.doc-list li')).map(li => {
+      const cb = li.querySelector('input[type="checkbox"]');
+      const lbl = li.querySelector('.doc-label');
+      const badge = lbl ? lbl.querySelector('.opt-badge') : null;
+      const badgeText = badge ? '[' + badge.textContent.trim() + '] ' : '';
+      const text = lbl ? lbl.textContent.replace(badge ? badge.textContent : '', '').trim() : '';
+      return (cb && cb.checked ? '&#9745;' : '&#9744;') + ' ' + badgeText + text;
+    }).join('<br/>');
+  }
+
+  function fmtDate(val) {
+    if (!val) return '&mdash;';
+    const [y,m,d] = val.split('-');
+    return m + '/' + d + '/' + y;
+  }
+
+  function buildSummaryHTML(d) {
+    const acks = [
+      'ARC approval does not confirm compliance with Sussex County building codes, zoning requirements, or drainage regulations, and does not authorize any change to existing grading or drainage patterns.',
+      'All drainage swales and curbs must always remain free of debris and obstructions.',
+      'Improvements installed on or over easements are at my risk and may be required to be removed at my expense if access is needed for utility or drainage repairs, including underground systems.',
+      'No modifications may be made that impede, redirect, accelerate, or otherwise adversely alter the natural flow of surface water to, across, or from my lot.',
+      "Signs are prohibited at Stonewater Creek (except standard 'For Sale' signs). Contractors must not post commercial signage on my property; any permitted signage must be removed within one week of project completion.",
+      "All approved improvements must strictly adhere to the plans authorized by the ARC and comply with all applicable provisions of the Association's governing documents.",
+      'As the homeowner, I assume full responsibility for: the conduct of all contractors and vendors, site cleanliness and debris removal, quality of workmanship, any damage to Association property, and all ongoing maintenance and future repairs related to this improvement.',
+      'I am responsible for obtaining all permits required by Sussex County or other governing authorities, and all county permits must be available at the time of SCARC final inspection.',
+      'Work commenced without prior ARC submission, review, and approval may result in a Cease &amp; Desist Order, enforcement action, and fines per the Stonewater Creek Fine Policy &mdash; even if work has already been completed.',
+    ];
+    const ackHTML = acks.map((a,i) =>
+      `<tr style="border-bottom:1px solid #e8e3dc;"><td style="padding:7px 10px;font-size:9pt;color:#7a7468;vertical-align:top;width:22px;">${i+1}.</td><td style="padding:7px 10px;font-size:9pt;line-height:1.65;">${a}</td></tr>`
+    ).join('');
+    const contractorHTML = d.selfPerform
+      ? `<p style="font-size:9.5pt;font-style:italic;color:#7a7468;margin-top:6px;">Self-performing &mdash; no contractor.</p>`
+      : `<table style="width:100%;border-collapse:collapse;margin-top:6px;">
+          <tr><td style="width:50%;padding:5px 12px 5px 0;font-size:9.5pt;"><span style="font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#1a2e44;display:block;margin-bottom:2px;">Contractor Name</span>${d.contractorName||'&mdash;'}</td>
+              <td style="padding:5px 0;font-size:9.5pt;"><span style="font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#1a2e44;display:block;margin-bottom:2px;">Address</span>${d.contractorAddress||'&mdash;'}</td></tr>
+          <tr><td style="padding:5px 12px 5px 0;font-size:9.5pt;"><span style="font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#1a2e44;display:block;margin-bottom:2px;">Phone</span>${d.contractorPhone||'&mdash;'}</td>
+              <td style="padding:5px 0;font-size:9.5pt;"><span style="font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#1a2e44;display:block;margin-bottom:2px;">Delaware License #</span>${d.contractorLicense||'&mdash;'}</td></tr>
+        </table>`;
+    const lbl = t => `<span style="font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#1a2e44;display:block;margin-bottom:2px;">${t}</span>`;
+    const val = v => `<div style="font-size:9.5pt;border-bottom:1px solid #c8c2b8;padding-bottom:3px;min-height:20px;color:#222;">${v||'&mdash;'}</div>`;
+    const row2 = (a,b) => `<table style="width:100%;border-collapse:collapse;margin-bottom:12px;"><tr><td style="width:50%;padding-right:16px;">${a}</td><td>${b}</td></tr></table>`;
+    const row3 = (a,b,c) => `<table style="width:100%;border-collapse:collapse;margin-bottom:12px;"><tr><td style="width:33%;padding-right:12px;">${a}</td><td style="width:33%;padding-right:12px;">${b}</td><td>${c}</td></tr></table>`;
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
+<title>ARC Application &mdash; ${d.ownerName}</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>*{box-sizing:border-box;margin:0;padding:0;}body{font-family:'Source Sans 3',sans-serif;font-size:10pt;color:#222;background:#fff;line-height:1.5;}.save-bar{display:flex;align-items:center;justify-content:space-between;background:#1a2e44;padding:10px 24px;gap:12px;}.save-bar p{color:#c8c2b8;font-size:9pt;}.save-bar button{background:#b8922a;color:#1a2e44;border:none;font-family:'Source Sans 3',sans-serif;font-size:9pt;font-weight:700;padding:7px 20px;border-radius:4px;cursor:pointer;letter-spacing:.04em;}.save-bar button:hover{background:#cfa83a;}.page{max-width:780px;margin:0 auto;padding:20px 24px 48px;}.hdr{background:#1a2e44;color:#fff;padding:16px 22px 12px;border-bottom:4px solid #b8922a;margin-bottom:0;}.hdr h1{font-family:'Playfair Display',serif;font-size:16pt;font-weight:700;color:#fff;}.hdr p{font-size:8.5pt;color:#c8c2b8;margin-top:3px;}.stamp{background:#fff8e6;border-left:4px solid #b8922a;padding:8px 16px;font-size:9pt;margin-bottom:14px;line-height:1.5;}.sh{background:#1a2e44;color:#fff;padding:7px 14px;margin-top:16px;border-radius:3px 3px 0 0;font-family:'Playfair Display',serif;font-size:10.5pt;font-weight:500;}.sb{border:1px solid #c8c2b8;border-top:none;padding:14px 16px;background:#fff;}.proj-hdr{background:#e8edf3;padding:9px 12px;border-radius:3px 3px 0 0;}.proj-hdr .pname{font-weight:700;font-size:10pt;color:#1a2e44;}.proj-docs{background:#f5f7fa;border:1px solid #c8c2b8;border-top:none;padding:10px 14px;border-radius:0 0 3px 3px;font-size:9.5pt;line-height:1.7;margin-bottom:4px;}.desc{background:#f5f7fa;border:1px solid #c8c2b8;border-radius:3px;padding:10px 14px;font-size:9.5pt;line-height:1.7;min-height:50px;white-space:pre-wrap;margin-bottom:12px;}.sig-block{border:1.5px solid #1a2e44;border-radius:4px;padding:14px 16px;background:#f5f7fa;margin-top:12px;}.sig{font-family:'Playfair Display',serif;font-size:14pt;font-style:italic;color:#1a2e44;border-bottom:1.5px solid #1a2e44;display:inline-block;min-width:260px;padding-bottom:2px;margin-top:5px;}.notice{background:#1a2e44;color:#fff;border-radius:4px;padding:14px 18px;font-size:9pt;line-height:1.75;margin-top:16px;}.notice strong{color:#b8922a;display:block;font-size:10.5pt;margin-bottom:3px;}@media print{.save-bar{display:none!important;}@page{margin:.65in .7in;size:letter;}body{font-size:9.5pt;}.sh,.proj-hdr,.hdr,.notice{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>
+<div class="save-bar"><p>Your completed ARC application is ready. Click &ldquo;Save as PDF / Print&rdquo; &rarr; choose &ldquo;Save as PDF&rdquo; in the print dialog, then upload to Vantaca.</p><button onclick="window.print()">&#128438; Save as PDF / Print</button></div>
+<div class="page">
+<div class="hdr"><h1>Stonewater Creek POA &mdash; ARC Application</h1><p>Architectural Review Committee &middot; Application for Architectural Change &middot; Version: March 2026 &middot; Managed by PCAM</p></div>
+<div class="stamp">&#128197; <strong>Completed:</strong> ${d.submitDate} &nbsp;|&nbsp; <strong>Property:</strong> ${d.propertyAddress}${d.lotNumber?' &nbsp;|&nbsp; <strong>Lot:</strong> '+d.lotNumber:''}</div>
+<div class="sh">Owner &amp; Property Information</div>
+<div class="sb">${row2(lbl('Owner Name')+val(d.ownerName),lbl('Email Address')+val(d.ownerEmail))}${row3(lbl('Phone')+val(d.phone||'&mdash;'),lbl('Property Address')+val(d.propertyAddress),lbl('Lot Number')+val(d.lotNumber||'&mdash;'))}${d.mailingAddress?lbl('Mailing Address')+val(d.mailingAddress):''}</div>
+<div class="sh">Step 2 &mdash; Project Type &amp; Required Documents</div>
+<div class="sb"><div class="proj-hdr"><span class="pname">&#9654; ${d.projectType}</span></div><div class="proj-docs">${d.docChecklist}</div>${d.otherDescription?'<div style="margin-top:8px;">'+lbl('Other &mdash; Description')+val(d.otherDescription)+'</div>':''}</div>
+<div class="sh">Step 3 &mdash; Project Details</div>
+<div class="sb"><div style="margin-bottom:10px;">${lbl('Project Description')}<div class="desc">${d.projectDescription}</div></div>${row2(lbl('Estimated Start Date')+val(fmtDate(d.startDate)),lbl('Estimated End Date')+val(fmtDate(d.endDate)))}<div>${lbl('Contractor Information')}${contractorHTML}</div></div>
+<div class="sh">Step 4 &mdash; Owner Acknowledgements &amp; Certification</div>
+<div class="sb"><p style="font-size:8.5pt;color:#7a7468;margin-bottom:8px;">By signing below, the homeowner confirmed agreement to all of the following:</p><table style="width:100%;border-collapse:collapse;margin-bottom:12px;">${ackHTML}</table><div class="sig-block">${row2(lbl('Printed Name')+val(d.printedName),lbl('Date')+val(fmtDate(d.sigDate)))}<div>${lbl('Electronic Signature')}<div class="sig">${d.signature}</div></div></div></div>
+<div class="notice"><strong>Next Step &mdash; Complete Your Vantaca Submission</strong>Applications submitted directly to ARC members will not be accepted. Using the information on this form, fill in the <em>Area of Work</em>, <em>Subject</em>, a copy of your full project description in <em>Work to be Done</em>, copy the <em>Estimate Start &amp; End Dates</em>, and upload this completed form with all required documents via <em>Attachments &amp; Documents</em>. Then click <strong>Submit</strong>.</div>
+</div></body></html>`;
+  }
+
+  async function handleGenerate() {
+    const errors = validate();
+    const msgEl = document.getElementById('validationMsg');
+    if (errors.length > 0) {
+      msgEl.style.display = 'block';
+      msgEl.innerHTML = '<strong>Please complete the following required fields before generating:</strong><br>' + errors.map(e => '&bull; ' + e).join('<br>');
+      msgEl.scrollIntoView({ behavior:'smooth', block:'center' });
+      return;
+    }
+    msgEl.style.display = 'none';
+    const now = new Date();
+    const submitDate = now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    const d = {
+      ownerName:          document.getElementById('ownerName').value.trim(),
+      ownerEmail:         document.getElementById('ownerEmail').value.trim(),
+      phone:              document.getElementById('ownerPhone').value.trim(),
+      mailingAddress:     document.getElementById('mailingAddress').value.trim(),
+      propertyAddress:    document.getElementById('propertyAddress').value.trim(),
+      lotNumber:          document.getElementById('lotNumber').value.trim(),
+      projectType:        (document.querySelector('input[name="projectType"]:checked')||{}).value || '',
+      docChecklist:       getDocChecklist(),
+      otherDescription:   (document.getElementById('otherDescription')||{value:''}).value.trim(),
+      projectDescription: document.getElementById('projectDescription').value.trim(),
+      startDate:          document.getElementById('startDate').value,
+      endDate:            document.getElementById('endDate').value,
+      selfPerform:        document.getElementById('selfPerform').checked,
+      contractorName:     document.getElementById('contractorName').value.trim(),
+      contractorAddress:  document.getElementById('contractorAddress').value.trim(),
+      contractorPhone:    document.getElementById('contractorPhone').value.trim(),
+      contractorLicense:  document.getElementById('contractorLicense').value.trim(),
+      printedName:        document.getElementById('printedName').value.trim(),
+      sigDate:            document.getElementById('sigDate').value,
+      signature:          document.getElementById('signature').value.trim(),
+      submitDate,
+    };
+    const blob = new Blob([buildSummaryHTML(d)], { type:'text/html' });
+    window.open(URL.createObjectURL(blob), '_blank');
+    if (document.getElementById('emailOptin').checked) {
+      if (EMAILJS_SERVICE_ID === 'YOUR_SERVICE_ID') {
+        alert('Your completed form has been opened in a new tab.\n\nTo enable automatic email copies, add your EmailJS credentials to the file header.');
+      } else {
+        try {
+          await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+            to_email: d.ownerEmail, owner_name: d.ownerName,
+            property_address: d.propertyAddress, lot_number: d.lotNumber||'(not provided)',
+            project_type: d.projectType, doc_checklist: d.docChecklist.replace(/<br\/>/g,'\n').replace(/<[^>]+>/g,''),
+            project_description: d.projectDescription, start_date: fmtDate(d.startDate).replace(/&mdash;/,'—'),
+            end_date: fmtDate(d.endDate).replace(/&mdash;/,'—'),
+            contractor_info: d.selfPerform ? 'Self-performing' : `${d.contractorName||'—'} | ${d.contractorPhone||'—'} | License: ${d.contractorLicense||'�
